@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Online Examination — 10 MCQs</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+  <main class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+      <div>
+        <h2 class="mb-0">Python &amp; DBMS Online Exam</h2>
+        <small class="text-muted">10 Questions &middot; Instant grading preview</small>
+      </div>
+      <div class="d-flex gap-2">
+        <span class="badge text-bg-danger fs-6">Time Left: <span id="timer">10:00</span></span>
+        <span id="status-badge" class="badge text-bg-secondary fs-6">In Progress</span>
+      </div>
+    </div>
+
+    <form id="exam-form">
+      <div id="questions-container"></div>
+      <div class="d-flex gap-2 my-4">
+        <button type="submit" class="btn btn-danger btn-lg">Submit Exam</button>
+        <button type="button" id="reset-btn" class="btn btn-outline-secondary btn-lg">Reset</button>
+      </div>
+    </form>
+
+    <div id="result-box" class="alert alert-info d-none shadow-sm"></div>
+  </main>
+
+  <script>
+    const QUESTIONS = [
+      {
+        id: "q1",
+        text: "Which file extension is used for Python source files?",
+        marks: 1,
+        options: [".python", ".py", ".pt", ".pyt"],
+        answer: 1
+      },
+      {
+        id: "q2",
+        text: "Which keyword is used to define a function in Python?",
+        marks: 1,
+        options: ["func", "define", "def", "lambda_def"],
+        answer: 2
+      },
+      {
+        id: "q3",
+        text: "Which data type in Python is immutable?",
+        marks: 1,
+        options: ["List", "Dictionary", "Set", "Tuple"],
+        answer: 3
+      },
+      {
+        id: "q4",
+        text: "Which SQL command is used to retrieve data from a database?",
+        marks: 1,
+        options: ["GET", "SELECT", "FETCH", "PULL"],
+        answer: 1
+      },
+      {
+        id: "q5",
+        text: "What does ACID stand for in database transactions?",
+        marks: 1,
+        options: [
+          "Atomicity, Consistency, Isolation, Durability",
+          "Access, Control, Integrity, Deletion",
+          "Accuracy, Consistency, Indexing, Data",
+          "Atomic, Concurrent, Indexed, Distributed"
+        ],
+        answer: 0
+      },
+      {
+        id: "q6",
+        text: "In Django, which architectural pattern is primarily used?",
+        marks: 1,
+        options: ["MVC", "MVT", "MVVM", "Flux"],
+        answer: 1
+      },
+      {
+        id: "q7",
+        text: "Which HTTP status code indicates Forbidden / Access Denied?",
+        marks: 1,
+        options: ["200", "301", "403", "404"],
+        answer: 2
+      },
+      {
+        id: "q8",
+        text: "Which constraint ensures no two rows have the same value in a column?",
+        marks: 1,
+        options: ["CHECK", "DEFAULT", "UNIQUE", "INDEX"],
+        answer: 2
+      },
+      {
+        id: "q9",
+        text: "What is the output of bool([]) in Python?",
+        marks: 1,
+        options: ["True", "False", "None", "Error"],
+        answer: 1
+      },
+      {
+        id: "q10",
+        text: "Which HTML attribute is used to group radio buttons so only one can be selected?",
+        marks: 1,
+        options: ["id", "class", "name", "type"],
+        answer: 2
+      }
+    ];
+
+    const container = document.getElementById("questions-container");
+    const form = document.getElementById("exam-form");
+    const resultBox = document.getElementById("result-box");
+    const statusBadge = document.getElementById("status-badge");
+    const timerEl = document.getElementById("timer");
+
+    function renderQuestions() {
+      container.innerHTML = "";
+      QUESTIONS.forEach((q, idx) => {
+        const card = document.createElement("div");
+        card.className = "card mb-3 shadow-sm";
+        card.id = `card-${q.id}`;
+
+        const optionsHtml = q.options.map((opt, optIdx) => `
+          <div class="form-check mb-2">
+            <input class="form-check-input" type="radio" name="${q.id}" id="${q.id}_${optIdx}" value="${optIdx}">
+            <label class="form-check-label" for="${q.id}_${optIdx}">${opt}</label>
+          </div>
+        `).join("");
+
+        card.innerHTML = `
+          <div class="card-body">
+            <h5 class="card-title">
+              Q${idx + 1}. ${q.text}
+              <span class="badge text-bg-light border ms-2">${q.marks} mark</span>
+            </h5>
+            <div class="mt-3">${optionsHtml}</div>
+            <div class="feedback mt-2 small fw-semibold"></div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function gradeExam(autoSubmitted = false) {
+      let score = 0;
+      let total = 0;
+      let correctCount = 0;
+      let wrongCount = 0;
+      let unansweredCount = 0;
+
+      QUESTIONS.forEach((q, idx) => {
+        total += q.marks;
+        const selected = form.querySelector(`input[name="${q.id}"]:checked`);
+        const card = document.getElementById(`card-${q.id}`);
+        const feedback = card.querySelector(".feedback");
+        const inputs = card.querySelectorAll("input");
+
+        card.classList.remove("border-success", "border-danger", "border-warning");
+        inputs.forEach(inp => inp.disabled = true);
+
+        if (!selected) {
+          unansweredCount += 1;
+          card.classList.add("border-warning");
+          feedback.className = "feedback mt-2 small fw-semibold text-warning-emphasis";
+          feedback.textContent = `Unanswered — Correct answer: ${q.options[q.answer]}`;
+        } else if (Number(selected.value) === q.answer) {
+          score += q.marks;
+          correctCount += 1;
+          card.classList.add("border-success");
+          feedback.className = "feedback mt-2 small fw-semibold text-success";
+          feedback.textContent = `Correct (+${q.marks})`;
+        } else {
+          wrongCount += 1;
+          card.classList.add("border-danger");
+          feedback.className = "feedback mt-2 small fw-semibold text-danger";
+          feedback.textContent = `Wrong — Your answer: ${q.options[Number(selected.value)]} | Correct: ${q.options[q.answer]}`;
+        }
+      });
+
+      clearInterval(timerInterval);
+      statusBadge.className = "badge text-bg-success fs-6";
+      statusBadge.textContent = autoSubmitted ? "Auto-Submitted" : "Submitted";
+
+      const pct = ((score / total) * 100).toFixed(1);
+      resultBox.className = "alert alert-primary shadow-sm";
+      resultBox.innerHTML = `
+        <h4 class="alert-heading">Score: ${score} / ${total} (${pct}%)</h4>
+        <p class="mb-0">
+          Correct: <strong>${correctCount}</strong> &middot;
+          Wrong: <strong>${wrongCount}</strong> &middot;
+          Unanswered: <strong>${unansweredCount}</strong>
+        </p>
+      `;
+      resultBox.scrollIntoView({ behavior: "smooth" });
+    }
+
+    let remaining = 10 * 60;
+    function updateTimer() {
+      const m = Math.floor(Math.max(0, remaining) / 60);
+      const s = Math.max(0, remaining) % 60;
+      timerEl.textContent = `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+      if (remaining <= 0) {
+        gradeExam(true);
+        return;
+      }
+      remaining -= 1;
+    }
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      gradeExam(false);
+    });
+
+    document.getElementById("reset-btn").addEventListener("click", () => {
+      location.reload();
+    });
+
+    renderQuestions();
+    updateTimer();
+    const timerInterval = setInterval(updateTimer, 1000);
+  </script>
+</body>
+</html>
